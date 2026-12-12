@@ -3,4 +3,7 @@ graphify-out
 
 *.zip
 *.o
+*.d
 Data/
+build/
+bin/
