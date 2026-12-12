@@ -1,0 +1,24 @@
+CC = g++
+NVCC = nvcc
+CFLAGS = -O3 -ffast-math -mavx -march=skylake -Wall -std=c++11 -lrt -fopenmp -pthread -Wno-unused-variable -lcudart -g
+CUDAFLAGS = -arch=sm_61 
+
+mainDiff: load.o simsolve.o force.o suppfunc.o
+	$(NVCC) load.o simsolve.o force.o suppfunc.o -o mainDiff $(CUDAFLAGS) 
+
+load.o: main.cpp
+	$(CC) -c main.cpp -o load.o $(CFLAGS)
+
+simsolve.o: moduleParticleDiffusionCUDA.cu moduleParticleDiffusionCUDA.h
+	$(NVCC) -c moduleParticleDiffusionCUDA.cu -o simsolve.o $(CUDAFLAGS)
+
+force.o: moduleForceCUDA.cu moduleForceCUDA.h
+	$(NVCC) -c moduleForceCUDA.cu -o force.o $(CUDAFLAGS)
+
+suppfunc.o: moduleSupportFuncts.cpp moduleSupportFuncts.h
+	$(CC) -c moduleSupportFuncts.cpp -o suppfunc.o $(CFLAGS)
+
+clean:
+	rm *.o mainDiff
+
+	
