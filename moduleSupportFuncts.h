@@ -104,8 +104,8 @@ double      iterPower(double base, int exponent);
 
 string      sciNot(double num);
 
-void        genParticlesRandom(double low, double high, std::vector<std::vector<double>>& partpos, int Nparts , double fibrad, double partrad);
+void        genParticlesRandom(double padd, double W, double L, double H, std::vector<std::vector<double>>& partpos, int Nparts , double fibrad, double partrad);
 
-void        genParticlesWithinNetwork(double low, double high, const std::vector<std::vector<double>>& fibpos, int fibNp, std::vector<std::vector<double>>& partpos, int Nparts , double fibrad, double partrad);
+void        genParticlesWithinNetwork(double padd, double W, double L, double H, const std::vector<std::vector<double>>& fibpos, int fibNp, std::vector<std::vector<double>>& partpos, int Nparts , double fibrad, double partrad);
 
 #endif

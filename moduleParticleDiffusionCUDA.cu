@@ -71,7 +71,7 @@ void solveRigidNetworkCUDA(std::vector<std::vector<double>>& fibpos, struct Netw
     // // Generating particles at random location // //
 	if (sim->PartPos == "random"){
 		float padd = 0.2;
-		genParticlesWithinNetwork(padd*DFN->sampW,(1-padd)*DFN->sampW,fibpos,fibNp,partpos,Nparts,sim->radfib,sim->radpart);
+		genParticlesWithinNetwork(padd,W,L,H,fibpos,fibNp,partpos,Nparts,sim->radfib,sim->radpart);
     }
     else{
 		for (int h = 0 ; h < Nparts ; h++){
@@ -162,7 +162,7 @@ void solveRigidNetworkCUDA(std::vector<std::vector<double>>& fibpos, struct Netw
 		}
 		*/
 
-        if ((ni == 0) || (ni + 1) % saveFreq == 0) {
+        if ((ni + 1) % saveFreq == 0) {
             double *host_partpos = (double*)malloc(3 * Nparts * sizeof(double));
             cudaMemcpy(host_partpos,pos,3*Nparts*sizeof(double), cudaMemcpyDeviceToHost);
             savedata(xfile,yfile,zfile,host_partpos,Nparts);
@@ -171,9 +171,6 @@ void solveRigidNetworkCUDA(std::vector<std::vector<double>>& fibpos, struct Netw
             if ((ni+1)%sim->printfreq==0){
             	cout << "Iteration " << (ni+1) << "/" << iters << "\n";
             }
-        }
-        if (ni+1==25000){
-        	break;
         }
     }
     

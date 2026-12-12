@@ -141,7 +141,7 @@ void calcTotalForcesOpenMP(std::vector<std::vector<double>>& fibpos, std::vector
     }
 }
 
-void calcRigidFiberParticleRep(const std::vector<std::vector<double>>& fibpos, const std::vector<std::vector<double>>& partpos, std::vector<std::vector<double>>& partforce, int fibNp, int Npart, double critical_sq, double eps){
+void calcRigidFiberParticleRep(const std::vector<std::vector<double>>& fibpos, const std::vector<std::vector<double>>& partpos, std::vector<std::vector<double>>& partforce, int fibNp, int Npart, double critical_sq, double eps, double W, double L, double H){
     #pragma omp parallel for
     for (int j = 0 ; j < Npart ; j++){
     	double xhat,yhat,zhat,dist_sq,decay;
@@ -156,6 +156,10 @@ void calcRigidFiberParticleRep(const std::vector<std::vector<double>>& fibpos, c
             xhat = fibpos[i][0] - px;
             yhat = fibpos[i][1] - py;
             zhat = fibpos[i][2] - pz;
+            // minimum image: valid while cutoff < half the box
+            xhat -= W*std::round(xhat/W);
+            yhat -= L*std::round(yhat/L);
+            zhat -= H*std::round(zhat/H);
             //double dist = sqrt(xhat*xhat + yhat*yhat + zhat*zhat);
             dist_sq = xhat*xhat + yhat*yhat + zhat*zhat;
             //if (dist < critical*1.1){

@@ -17,6 +17,10 @@ using namespace std::chrono;
 #include "moduleForce.h"
 #include "moduleODEsolver.h"
 
+// one RNG per OpenMP thread; thread id is mixed in because some random_device impls are deterministic
+static thread_local std::mt19937 rng(std::random_device{}() ^ std::hash<std::thread::id>{}(std::this_thread::get_id()));
+static thread_local std::normal_distribution<double> gauss(0.0,1.0);
+
 void solveOnlyParticleDiff(struct NetworkParams *DFN, struct SimParams *sim){
     cout << "\t\t\t" << "Only particles | Initiating simulation [parallelization = True] & [ " << to_string(sim->Nparticles) << " particle ]" << endl << endl;
     int iters = sim->TotIters ; double dt = sim->deltaT ;int saveFreq = sim->savefreq ; int intervalF = sim->loadFreq;
@@ -26,7 +30,7 @@ void solveOnlyParticleDiff(struct NetworkParams *DFN, struct SimParams *sim){
     // // Generating particles at random location // //
 	if (sim->PartPos == "random"){
 		float padd = 0.2;
-		genParticlesRandom(padd*DFN->sampW,(1-padd)*DFN->sampW,partpos,Nparts,0.0,0.0);
+		genParticlesRandom(padd,DFN->sampW,DFN->sampL,DFN->sampH,partpos,Nparts,0.0,0.0);
     }
     else{
 		for (int h = 0 ; h < Nparts ; h++){
@@ -45,13 +49,6 @@ void solveOnlyParticleDiff(struct NetworkParams *DFN, struct SimParams *sim){
     const double xi_r = sqrt(2*sim->Dr*dt);
     const double drif_factor = 2*sim->Dr;
     const double v0 = sim->Drift;
-    
-    // RNG setup (one-time initialization)
-	static std::random_device rd;
-	static std::mt19937 rng(rd());
-	//std::mt19937 rng(42);  // Fixed seed for reproducibility
-	//std::normal_distribution<double> normal(0.0,1.0);
-	static std::normal_distribution<double> gauss(0.0,1.0);
 	
 	// // stores the orientation of the particles // //
 	std::vector<std::vector<double>> u(Nparts,std::vector<double> (3,0));
@@ -126,7 +123,7 @@ void solveOnlyParticleDiff(struct NetworkParams *DFN, struct SimParams *sim){
         }
 
         // // Saving data @ the interval of "saveFreq" // //
-        if ( (ni==0) or (ni+1)%saveFreq == 0 ){
+        if ( (ni+1)%saveFreq == 0 ){
             vector2DToCSV(xpfile,ypfile,zpfile,partpos);
             //vector2DToCSV(nxfile,nyfile,nzfile,u);
         	if ((ni+1)%sim->printfreq==0){
@@ -159,7 +156,7 @@ void solvePassiveRigidNetwork(const std::vector<std::vector<double>>& fibpos, st
     // // Generating particles at random location // //
 	if (sim->PartPos == "random"){
 		float padd = 0.2;
-		genParticlesWithinNetwork(padd*DFN->sampW,(1-padd)*DFN->sampW,fibpos,fibNp,partpos,Nparts,DFN->fibrad,sim->radpart);
+		genParticlesWithinNetwork(padd,DFN->sampW,DFN->sampL,DFN->sampH,fibpos,fibNp,partpos,Nparts,DFN->fibrad,sim->radpart);
     }
     else{
         for (int h = 0 ; h < Nparts ; h++){
@@ -181,13 +178,6 @@ void solvePassiveRigidNetwork(const std::vector<std::vector<double>>& fibpos, st
     const double drif_factor = 2*sim->Dr;
     const double temp = sim->mobility*dt;
     const double v0 = sim->Drift;
-    
-    // RNG setup (one-time initialization)
-	static std::random_device rd;
-	static std::mt19937 rng(rd());
-	//std::mt19937 rng(42);  // Fixed seed for reproducibility
-	//std::normal_distribution<double> normal(0.0,1.0);
-	static std::normal_distribution<double> gauss(0.0,1.0);
 	
     std::vector<std::vector<double>> u(Nparts,std::vector<double> (3,0));
 	for (int i = 0 ; i < Nparts ; i++){
@@ -200,7 +190,7 @@ void solvePassiveRigidNetwork(const std::vector<std::vector<double>>& fibpos, st
     cout.precision(15); 
     for (int ni = 0; ni < iters ; ni++){
     	// // calculate fiber-particle rrepulsion // // 
-        calcRigidFiberParticleRep(fibpos,partpos,partforce,fibNp,Nparts,critical_sq,sim->epsilon);
+        calcRigidFiberParticleRep(fibpos,partpos,partforce,fibNp,Nparts,critical_sq,sim->epsilon,DFN->sampW,DFN->sampL,DFN->sampH);
         
         if (sim->activeparticle){
         	#pragma omp parallel for
@@ -274,15 +264,12 @@ void solvePassiveRigidNetwork(const std::vector<std::vector<double>>& fibpos, st
         }
 
         // // Saving data @ the interval of "saveFreq" // //
-        if ( (ni==0) or (ni+1)%saveFreq == 0 ){
+        if ( (ni+1)%saveFreq == 0 ){
             vector2DToCSV(xpfile,ypfile,zpfile,partpos);
             vector2DToCSV(nxfile,nyfile,nzfile,u);
             if ((ni+1)%sim->printfreq==0){
             	cout << "Iteration " << (ni+1) << "/" << iters << "\n";
             }
-        }
-        if (ni+1==25000){
-        	break;
         }
     }
     xpfile.close() ; ypfile.close() ; zpfile.close() ; 
@@ -309,7 +296,7 @@ void solvePassiveDefromableNetwork(std::vector<std::vector<double>>& fibpos, std
     // // Generating particles at random location // //
 	if (sim->PartPos == "random"){
 		float padd = 0.2;
-		genParticlesWithinNetwork(padd*DFN->sampW,(1-padd)*DFN->sampW,fibpos,fibNp,partpos,Nparts,DFN->fibrad,sim->radpart);
+		genParticlesWithinNetwork(padd,DFN->sampW,DFN->sampL,DFN->sampH,fibpos,fibNp,partpos,Nparts,DFN->fibrad,sim->radpart);
     }
     else{
 		for (int h = 0 ; h < Nparts ; h++){
@@ -360,7 +347,7 @@ void solvePassiveDefromableNetwork(std::vector<std::vector<double>>& fibpos, std
         updateNetwork(fibpos,fibforce,fibforce_,fibBoundary,dt,fibNp);
 
         // // Saving data @ the interval of "saveFreq" // //
-        if ( (ni==0) or (ni+1)%saveFreq == 0 ){
+        if ( (ni+1)%saveFreq == 0 ){
             vector2DToCSV(xpfile,ypfile,zpfile,partpos);
             vector2DToCSV(xfib,yfib,zfib,fibpos);
             if ((ni+1)%sim->printfreq==0){

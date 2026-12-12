@@ -546,26 +546,26 @@ string sciNot(double num){
 	return strngObj;
 } 
 
-void genParticlesRandom(double low, double high, std::vector<std::vector<double>>& partpos, int Nparts , double fibrad, double partrad){
+void genParticlesRandom(double padd, double W, double L, double H, std::vector<std::vector<double>>& partpos, int Nparts , double fibrad, double partrad){
 	random_device dev;
     mt19937_64 rng(dev());
-    uniform_real_distribution<double> dist(low,high);
+    uniform_real_distribution<double> distX(padd*W,(1-padd)*W), distY(padd*L,(1-padd)*L), distZ(padd*H,(1-padd)*H);
 	double x,y,z; int rand = 0;
     while (rand < Nparts){
-    	x = dist(rng) ; y = dist(rng) ; z = dist(rng) ; float sum = 0;
+    	x = distX(rng) ; y = distY(rng) ; z = distZ(rng) ;
 		partpos[rand][0] = x ; partpos[rand][1] = y ; partpos[rand][2] = z ;
 		rand ++ ;
     }
     cout << Nparts << " Particles generated inside network" << endl;
 }
 
-void genParticlesWithinNetwork(double low, double high, const std::vector<std::vector<double>>& fibpos, int fibNp, std::vector<std::vector<double>>& partpos, int Nparts , double fibrad, double partrad){
+void genParticlesWithinNetwork(double padd, double W, double L, double H, const std::vector<std::vector<double>>& fibpos, int fibNp, std::vector<std::vector<double>>& partpos, int Nparts , double fibrad, double partrad){
 	random_device dev;
     mt19937_64 rng(dev());
-    uniform_real_distribution<double> dist(low,high);
+    uniform_real_distribution<double> distX(padd*W,(1-padd)*W), distY(padd*L,(1-padd)*L), distZ(padd*H,(1-padd)*H);
 	double x,y,z; int rand = 0;
     while (rand < Nparts){
-    	x = dist(rng) ; y = dist(rng) ; z = dist(rng) ; float sum = 0;
+    	x = distX(rng) ; y = distY(rng) ; z = distZ(rng) ; float sum = 0;
     	for (int n = 0 ; n < fibNp ; n++){
     		double r = sqrt((x-fibpos[n][0])*(x-fibpos[n][0]) + (y-fibpos[n][1])*(y-fibpos[n][1]) + (z-fibpos[n][2])*(z-fibpos[n][2]));
     		if (r < (fibrad+partrad)){
