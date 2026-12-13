@@ -1,6 +1,9 @@
 .cursor/
 graphify-out
+__pycache__/
 
+
+*.png
 *.zip
 *.o
 *.d

@@ -191,7 +191,7 @@ int main(int argc, char** argv){
 		if (networkPresent){
 			if (NetworkDeformable){
 				sim.savePath  = "Data/simResults/Deformable Network/"; makeDIR(sim.savePath);
-				sim.savePath += uid ; makeDIR(sim.savePath);
+				sim.savePath += uid+"/" ; makeDIR(sim.savePath);
 				sim.savePath += DFN.sampleID+"/"; makeDIR(sim.savePath);
 				sim.saveName  = to_string(sim.Nparticles)+"Particle_"+sim.PartPos+"_rp"+sciNot(sim.radpart)+"_D"+sciNot(sim.Dt)+"_eps"+sciNot(sim.epsilon)+"_T"+to_string(sim.TotIters)+"_dt"+sciNot(sim.deltaT)+"_saveFreq"+sciNot(sim.savefreq);
 				//solveDefromableNetwork(fibpos,fibers,dl0,fusionPairsData,boundaries,crosslinkHinges,&DFN,&sim);
@@ -199,7 +199,7 @@ int main(int argc, char** argv){
 			}
 			else {
 				sim.savePath  = "Data/simResults/Rigid Network/"; makeDIR(sim.savePath);
-				sim.savePath += uid ; makeDIR(sim.savePath);
+				sim.savePath += uid+"/" ; makeDIR(sim.savePath);
 				sim.savePath += DFN.sampleID+"/"; makeDIR(sim.savePath);
 				// active/passive + Drift/Dr in the name so runs with different options do not overwrite each other
 				string mode = sim.activeparticle ? "_v"+sciNot(sim.Drift)+"_DR"+sciNot(sim.Dr) : "_passive";
@@ -214,7 +214,10 @@ int main(int argc, char** argv){
 		else {
 			sim.savePath  = "Data/simResults/No Network/";
 			makeDIR(sim.savePath);
-			sim.saveName  = to_string(sim.Nparticles)+"Particle_v"+sciNot(sim.Drift)+"_"+sim.PartPos+"_rp"+sciNot(sim.radpart)+"_DT"+sciNot(sim.Dt)+"_DR"+sciNot(sim.Dr)+"_T"+sciNot(sim.TotIters)+"_dt"+sciNot(sim.deltaT)+"_saveFreq"+sciNot(sim.savefreq);
+			// passive runs say so (and drop Drift/Dr) so they never overwrite or get mistaken for an active run
+			string mode = sim.activeparticle ? "_v"+sciNot(sim.Drift)+"_"+sim.PartPos+"_rp"+sciNot(sim.radpart)+"_DT"+sciNot(sim.Dt)+"_DR"+sciNot(sim.Dr)
+			                                 : "_passive_"+sim.PartPos+"_rp"+sciNot(sim.radpart)+"_DT"+sciNot(sim.Dt);
+			sim.saveName  = to_string(sim.Nparticles)+"Particle"+mode+"_T"+sciNot(sim.TotIters)+"_dt"+sciNot(sim.deltaT)+"_saveFreq"+sciNot(sim.savefreq);
 			solveOnlyParticleDiff(&DFN,&sim);
 		}
 
@@ -227,3 +230,4 @@ int main(int argc, char** argv){
 		
     return 0;
 }
+
