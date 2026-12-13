@@ -10,6 +10,7 @@ using namespace std;
 using namespace std::chrono;
 
 #include "moduleStructs.h"
+#include "moduleDefaults.h"
 #include "moduleSupportFuncts.h"
 #include "moduleParticleDiffusion.h"
 #ifdef USE_CUDA
@@ -69,27 +70,27 @@ int main(int argc, char** argv){
 	Args args(argc,argv);
 	
 	// // network selection // //
-	string sigma = args.str("sigma","100");
-	string alpha = args.str("alpha","0.002");
+	string sigma = args.str("sigma",defaults::sigma);
+	string alpha = args.str("alpha",defaults::alpha);
 	
-	string phi = args.str("phi","0.08") ; 
-	string lc  = args.str("lc","1.5")   ;
+	string phi = args.str("phi",defaults::phi) ; 
+	string lc  = args.str("lc",defaults::lc)   ;
 	
-	int samp = (int)args.num("samp",0) ;
+	int samp = (int)args.num("samp",defaults::samp) ;
 	
-	// // run / mode / physics options; defaults are the previous hard-coded values // //
-	const double o_TotIters = args.num("TotIters",10e6), o_deltaT = args.num("deltaT",1e-6);
-	const int    o_savefreq = (int)args.num("savefreq",500);
-	const int    o_printfreq = (int)args.num("printfreq",o_savefreq*500.0);
-	const int    o_Nparticles = (int)args.num("Nparticles",100);
-	const string o_PartPos = args.str("PartPos","random");			// "random" or "middle"
-	const bool   o_networkPresent = args.flag("networkPresent",false), o_NetworkDeformable = args.flag("NetworkDeformable",false), o_active = args.flag("activeparticle",true);
-	const vector<double> o_Dr = args.list("Dr",{10});				// each entry is run in turn
-	const double o_radpart = args.num("radpart",0);				// 0 -> sampW/50 once the network is loaded (not NAN: -ffast-math makes isnan() always false)
-	const double o_eta = args.num("eta",1.0), o_KbT = args.num("KbT",1e-3);
-	const double o_epsilon = args.num("epsilon",1e-2*o_KbT);
-	const double o_Dt = args.num("Dt",5e-3), o_Drift = args.num("Drift",5);
-	const vector<double> o_omega = args.list("omega",{0.0,0.0,0.0});
+	// // run / mode / physics options; defaults live in moduleDefaults.h // //
+	const double o_TotIters = args.num("TotIters",defaults::TotIters), o_deltaT = args.num("deltaT",defaults::deltaT);
+	const int    o_savefreq = (int)args.num("savefreq",defaults::savefreq);
+	const int    o_printfreq = (int)args.num("printfreq",o_savefreq*(double)defaults::printfreq_per_save);
+	const int    o_Nparticles = (int)args.num("Nparticles",defaults::Nparticles);
+	const string o_PartPos = args.str("PartPos",defaults::PartPos);
+	const bool   o_networkPresent = args.flag("networkPresent",defaults::networkPresent), o_NetworkDeformable = args.flag("NetworkDeformable",defaults::NetworkDeformable), o_active = args.flag("activeparticle",defaults::activeparticle);
+	const vector<double> o_Dr = args.list("Dr",defaults::Dr);
+	const double o_radpart = args.num("radpart",defaults::radpart);
+	const double o_eta = args.num("eta",defaults::eta), o_KbT = args.num("KbT",defaults::KbT);
+	const double o_epsilon = args.num("epsilon",defaults::epsilon_over_KbT*o_KbT);
+	const double o_Dt = args.num("Dt",defaults::Dt), o_Drift = args.num("Drift",defaults::Drift);
+	const vector<double> o_omega = args.list("omega",defaults::omega);
 	args.finish();
 	args.require(o_TotIters >= 1 && o_TotIters <= INT_MAX, "TotIters must be in [1, 2147483647]");
 	args.require(o_deltaT > 0, "deltaT must be > 0");
