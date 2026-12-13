@@ -85,7 +85,7 @@ int main(int argc, char** argv){
 	const string o_PartPos = args.str("PartPos","random");			// "random" or "middle"
 	const bool   o_networkPresent = args.flag("networkPresent",false), o_NetworkDeformable = args.flag("NetworkDeformable",false), o_active = args.flag("activeparticle",true);
 	const vector<double> o_Dr = args.list("Dr",{10});				// each entry is run in turn
-	const double o_radpart = args.num("radpart",NAN);				// NAN -> sampW/50 once the network is loaded
+	const double o_radpart = args.num("radpart",0);				// 0 -> sampW/50 once the network is loaded (not NAN: -ffast-math makes isnan() always false)
 	const double o_eta = args.num("eta",1.0), o_KbT = args.num("KbT",1e-3);
 	const double o_epsilon = args.num("epsilon",1e-2*o_KbT);
 	const double o_Dt = args.num("Dt",5e-3), o_Drift = args.num("Drift",5);
@@ -97,7 +97,7 @@ int main(int argc, char** argv){
 	args.require(o_Nparticles >= 1, "Nparticles must be >= 1");
 	args.require(o_PartPos == "random" || o_PartPos == "middle", "PartPos must be random or middle");
 	args.require(o_eta > 0 && o_KbT > 0, "eta and KbT must be > 0");
-	args.require(isnan(o_radpart) || o_radpart > 0, "radpart must be > 0");
+	args.require(!args.kv.count("radpart") || o_radpart > 0, "radpart must be > 0");
 	args.require(o_Dt >= 0 && o_epsilon >= 0, "Dt and epsilon must be >= 0");
 	for (double d : o_Dr) args.require(d >= 0, "Dr must be >= 0");
 	args.require(o_omega.size() == 3, "omega needs exactly 3 values: omega=wx,wy,wz");
@@ -166,7 +166,7 @@ int main(int argc, char** argv){
 	for (int d = 0 ; d < NDr ; d++){
 		sim.Nparticles= o_Nparticles ;
 		sim.PartPos   = o_PartPos ;
-		sim.radpart   = isnan(o_radpart) ? DFN.sampW/50 : o_radpart ;
+		sim.radpart   = o_radpart == 0 ? DFN.sampW/50 : o_radpart ;
 		sim.eta 	  = o_eta ;
 		sim.drag  	  = 6*M_PI*sim.eta*sim.radpart;
 		sim.mobility  = 1/sim.drag;				// // 6*pi*mu*a is the damping factor or drag coeff
