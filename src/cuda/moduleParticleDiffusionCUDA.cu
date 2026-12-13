@@ -55,11 +55,6 @@ void copyHostToDevice(std::vector<std::vector<double>>& arr_h, double *arr_d, in
 	free(temp);
 }
 
-// Shared memory needed by solveRigidDiffusion: 3 partial-sum arrays of blockSize doubles
-size_t sharedMemCalculator(int blockSize) {
-    return 3 * blockSize * sizeof(double);
-}
-
 // Diffusion (passive or active, per sim->activeparticle) through a rigid periodic network on the GPU; counterpart of solvePassiveRigidNetwork.
 void solveRigidNetworkCUDA(std::vector<std::vector<double>>& fibpos, struct NetworkParams *DFN, struct SimParams *sim){
     cout << "\t\t" << "Initiating simulation [parallelization = CUDA] & [ " << to_string(sim->Nparticles) << " particle ]" << endl << endl;
@@ -106,36 +101,30 @@ void solveRigidNetworkCUDA(std::vector<std::vector<double>>& fibpos, struct Netw
         vector2DToCSV(nxfile,nyfile,nzfile,u);
     }
 
-    double *pos,*fiber,*orient;
+    double *pos,*orient;
   	CUDA_CHECK(cudaMalloc(&pos,   3*Nparts * sizeof(double))) ; copyHostToDevice(partpos,pos,Nparts) ;
     CUDA_CHECK(cudaMalloc(&orient,3*Nparts * sizeof(double))) ; copyHostToDevice(u,orient,Nparts) ;
-    CUDA_CHECK(cudaMalloc(&fiber, 3*fibNp  * sizeof(double))) ; copyHostToDevice(fibpos,fiber,fibNp) ;
   	
     // same cutoff as the CPU solver: (radpart + fibrad)*1.1
     double critical = sim->radpart + DFN->fibrad ;
     double critical_sq = (critical * 1.1) * (critical * 1.1);
     
+    // // fixed network -> bin the nodes into a cell grid once and keep it on the device // //
+    CellGrid hostGrid = buildCellGrid(fibpos,fibNp,W,L,H,sqrt(critical_sq));
+    CellGridView grid = hostGrid.view();
+    int *grid_start; double *grid_sorted;
+    CUDA_CHECK(cudaMalloc(&grid_start,  hostGrid.start.size()  * sizeof(int)));
+    CUDA_CHECK(cudaMalloc(&grid_sorted, hostGrid.sorted.size() * sizeof(double)));
+    CUDA_CHECK(cudaMemcpy(grid_start,  hostGrid.start.data(),  hostGrid.start.size()  * sizeof(int),    cudaMemcpyHostToDevice));
+    CUDA_CHECK(cudaMemcpy(grid_sorted, hostGrid.sorted.data(), hostGrid.sorted.size() * sizeof(double), cudaMemcpyHostToDevice));
+    grid.start = grid_start ; grid.sorted = grid_sorted ;			// kernel gets the device pointers
+    
     // // for gaussian noise // // 
     curandState *device_states;
     CUDA_CHECK(cudaMalloc(&device_states, Nparts * sizeof(curandState)));
     
-    // Calculate optimal block size
-    int blockSize, minGridSize;
-    CUDA_CHECK(cudaOccupancyMaxPotentialBlockSizeVariableSMem(&minGridSize, &blockSize, solveRigidDiffusion, sharedMemCalculator, 0));
-
-    int maxBlockSize;
-    CUDA_CHECK(cudaDeviceGetAttribute(&maxBlockSize, cudaDevAttrMaxThreadsPerBlock, 0));
-    blockSize = std::min(blockSize, maxBlockSize);
-    // the kernel's tree reduction needs a power-of-two block
-    int pow2 = 1; while (pow2*2 <= blockSize) pow2 *= 2;
-    blockSize = pow2;
-
-    size_t sharedMemSize = sharedMemCalculator(blockSize);
-    dim3 grid(Nparts);
-    dim3 block(blockSize);
-
     unsigned long seed = time(NULL);
-    int TBP = 1024;
+    const int TBP = 128;										// one thread per particle
     int blocks = (Nparts+TBP-1)/TBP;
     setup_kernel<<<blocks,TBP>>>(device_states,seed,Nparts);
     CUDA_CHECK(cudaGetLastError());
@@ -144,7 +133,7 @@ void solveRigidNetworkCUDA(std::vector<std::vector<double>>& fibpos, struct Netw
     double *host_orient  = (double*)malloc(3 * Nparts * sizeof(double));
     
     for (int ni = 0; ni < iters; ni++) {
-        solveRigidDiffusion<<<grid,block,sharedMemSize>>>(fiber,pos,orient,fibNp,Nparts,critical_sq,sim->epsilon,xi_t,sim->mobility,dt,W,L,H,active,xi_r,drif_factor,sim->Drift,sim->omega[0],sim->omega[1],sim->omega[2],device_states);
+        solveRigidDiffusion<<<blocks,TBP>>>(grid,pos,orient,Nparts,critical_sq,sim->epsilon,xi_t,sim->mobility,dt,active,xi_r,drif_factor,sim->Drift,sim->omega[0],sim->omega[1],sim->omega[2],device_states);
         CUDA_CHECK(cudaGetLastError());     // launch errors; execution errors surface at the next synchronizing call
 
         if ((ni + 1) % saveFreq == 0) {
@@ -168,6 +157,7 @@ void solveRigidNetworkCUDA(std::vector<std::vector<double>>& fibpos, struct Netw
     free(host_orient);
 	cudaFree(pos);
 	cudaFree(orient);
-	cudaFree(fiber);
+	cudaFree(grid_start);
+	cudaFree(grid_sorted);
 	cudaFree(device_states);
 }
