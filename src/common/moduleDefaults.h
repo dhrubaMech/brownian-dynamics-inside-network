@@ -11,9 +11,9 @@ namespace defaults {
 	constexpr int samp = 0;
 
 	// run
-	constexpr double TotIters = 10e6, deltaT = 1e-6;
-	constexpr int    savefreq = 500, Nparticles = 100;
-	constexpr int    printfreq_per_save = 500;			// printfreq = savefreq * this
+	constexpr double TotIters = 1e4, deltaT = 1e-6;
+	constexpr int    savefreq = 500, Nparticles = 1000;
+	constexpr int    printfreq_per_save = 2;			// printfreq = savefreq * this
 	static const std::string PartPos = "random";		// "random" or "middle"
 
 	// mode

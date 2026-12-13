@@ -41,9 +41,10 @@ $(BUILD)/%.o: src/cpu/%.cpp
 	@mkdir -p $(BUILD)
 	$(CC) -c $< -o $@ $(CFLAGS)
 
-$(BUILD)/%.o: src/cuda/%.cu
+# no -MMD/-MP here: older nvcc rejects them, so depend on every header instead
+$(BUILD)/%.o: src/cuda/%.cu $(wildcard src/*/*.h)
 	@mkdir -p $(BUILD)
-	$(NVCC) -c $< -o $@ -arch=$(ARCH) $(INC) -MMD -MP
+	$(NVCC) -c $< -o $@ -arch=$(ARCH) $(INC)
 
 -include $(OBJS:.o=.d)
 
@@ -51,3 +52,4 @@ clean:
 	rm -rf build bin
 
 .PHONY: all clean
+
