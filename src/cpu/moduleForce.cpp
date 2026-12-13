@@ -141,39 +141,11 @@ void calcTotalForcesOpenMP(std::vector<std::vector<double>>& fibpos, std::vector
     }
 }
 
-void calcRigidFiberParticleRep(const std::vector<std::vector<double>>& fibpos, const std::vector<std::vector<double>>& partpos, std::vector<std::vector<double>>& partforce, int fibNp, int Npart, double critical_sq, double eps, double W, double L, double H){
+// Repulsion from the fixed rigid network; the grid (moduleCellGrid.h) limits each particle to the nodes in its neighbouring cells.
+void calcRigidFiberParticleRep(const CellGridView& grid, const std::vector<std::vector<double>>& partpos, std::vector<std::vector<double>>& partforce, int Npart, double critical_sq, double eps){
     #pragma omp parallel for
     for (int j = 0 ; j < Npart ; j++){
-    	double xhat,yhat,zhat,dist_sq,decay;
-    	
-    	double px = partpos[j][0];
-    	double py = partpos[j][1];
-    	double pz = partpos[j][2];
-    	
-    	double sumx=0.0,sumy=0.0,sumz=0.0;
-        //#pragma omp parallel for reduction (+:sumx,sumy,sumz)
-	    for (int i = 0 ; i < fibNp ; i++){
-            xhat = fibpos[i][0] - px;
-            yhat = fibpos[i][1] - py;
-            zhat = fibpos[i][2] - pz;
-            // minimum image: valid while cutoff < half the box
-            xhat -= W*std::round(xhat/W);
-            yhat -= L*std::round(yhat/L);
-            zhat -= H*std::round(zhat/H);
-            //double dist = sqrt(xhat*xhat + yhat*yhat + zhat*zhat);
-            dist_sq = xhat*xhat + yhat*yhat + zhat*zhat;
-            //if (dist < critical*1.1){
-            if (dist_sq < critical_sq){
-	            //double decay = 1/pow(dist,6);          // basically its 1/r^5 but we have dx/dist also below
-	            decay = 1.0 / (dist_sq * dist_sq * dist_sq);
-                sumx += - eps * xhat * decay ;
-                sumy += - eps * yhat * decay ;
-                sumz += - eps * zhat * decay ;
-            }
-        }
-        partforce[j][0] = sumx;
-        partforce[j][1] = sumy;
-        partforce[j][2] = sumz;
+        gridRepulsion(grid,partpos[j][0],partpos[j][1],partpos[j][2],critical_sq,eps,partforce[j][0],partforce[j][1],partforce[j][2]);
     }
 }
 
