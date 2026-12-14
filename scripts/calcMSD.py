@@ -17,7 +17,7 @@ histogram. Passive runs get one fit (--fit). Override with --ballistic / --tail.
 Free-diffusion reference: for every column the script looks in Data/simResults/No Network/ (--free-root) for the free run
 with the same variables (Nparticles, PartPos, radpart, Dt, Dr, Drift, TotIters, deltaT, savefreq). If it exists, its mean MSD is
 drawn in red and its slopes are marked in the same windows (dotted guide line, alpha^free labels); otherwise it is skipped
-with a message. The free-run name does not record active/passive, so make sure that file is the mode you expect.
+with a message. Free-run names record active (_v<Drift>.._DR<Dr>) or _passive, so the matching mode is looked up.
 """
 import argparse, glob, os, sys
 import numpy as np
@@ -62,10 +62,11 @@ def run_name(p):
 
 
 def free_name(p):
-    """File-name stem main.cpp gives a free-diffusion (no network) run: Drift first, no eps, T printed like 2e+06."""
+    """File-name stem main.cpp gives a free-diffusion (no network) run: no eps, T printed like 2e+06, passive runs say _passive."""
     rp = p["radpart"] or p["W"] / 50
-    return (f"{int(p['Nparticles'])}Particle_v{g(p['Drift'])}_{p['PartPos']}_rp{g(rp)}_DT{g(p['Dt'])}_DR{g(p['Dr'])}"
-            f"_T{g(int(p['TotIters']))}_dt{g(p['deltaT'])}_saveFreq{g(p['savefreq'])}")
+    mode = (f"_v{g(p['Drift'])}_{p['PartPos']}_rp{g(rp)}_DT{g(p['Dt'])}_DR{g(p['Dr'])}" if p["activeparticle"]
+            else f"_passive_{p['PartPos']}_rp{g(rp)}_DT{g(p['Dt'])}")
+    return f"{int(p['Nparticles'])}Particle{mode}_T{g(int(p['TotIters']))}_dt{g(p['deltaT'])}_saveFreq{g(p['savefreq'])}"
 
 
 def pattern(root, p):
@@ -128,6 +129,7 @@ def self_test():
     p = dict(DEFAULTS, Nparticles=100, TotIters=10e6, radpart=0.02)       # explicit, so editing DEFAULTS cannot break the test
     assert run_name(p) == "100Particle_random_rp0.02_D0.005_eps1e-05_v5_DR10_T10000000_dt1e-06_saveFreq500", run_name(p)
     assert free_name(p) == "100Particle_v5_random_rp0.02_DT0.005_DR10_T1e+07_dt1e-06_saveFreq500", free_name(p)
+    assert free_name(dict(p, activeparticle=False)) == "100Particle_passive_random_rp0.02_DT0.005_T1e+07_dt1e-06_saveFreq500"
     assert run_name(dict(p, activeparticle=False)).endswith("_eps1e-05_passive_T10000000_dt1e-06_saveFreq500")
     r = np.cumsum(np.random.default_rng(0).normal(size=(40, 3, 3)), axis=0)
     brute = np.array([[((r[l:, i] - r[:len(r) - l, i]) ** 2).sum(-1).mean() for i in range(3)] for l in range(len(r))])
@@ -231,4 +233,3 @@ def main():
 
 if __name__ == "__main__":
     main()
-
