@@ -23,7 +23,7 @@ static const char* USAGE =
 "usage: mainDiff [key=value ...]\n"
 "  network : phi lc alpha sigma (strings, build the folder name) | samp (sample index 0-4)\n"
 "  run     : TotIters deltaT savefreq printfreq Nparticles PartPos(random|middle)\n"
-"  mode    : networkPresent NetworkDeformable activeparticle (true|false)\n"
+"  mode    : networkPresent NetworkDeformable activeparticle smoothcut (true|false)\n"
 "  physics : radpart eta KbT epsilon Dt Dr(comma list loops) Drift omega(wx,wy,wz)\n"
 "see README.md for defaults\n";
 
@@ -84,7 +84,7 @@ int main(int argc, char** argv){
 	const int    o_printfreq = (int)args.num("printfreq",o_savefreq*(double)defaults::printfreq_per_save);
 	const int    o_Nparticles = (int)args.num("Nparticles",defaults::Nparticles);
 	const string o_PartPos = args.str("PartPos",defaults::PartPos);
-	const bool   o_networkPresent = args.flag("networkPresent",defaults::networkPresent), o_NetworkDeformable = args.flag("NetworkDeformable",defaults::NetworkDeformable), o_active = args.flag("activeparticle",defaults::activeparticle);
+	const bool   o_networkPresent = args.flag("networkPresent",defaults::networkPresent), o_NetworkDeformable = args.flag("NetworkDeformable",defaults::NetworkDeformable), o_active = args.flag("activeparticle",defaults::activeparticle), o_smoothcut = args.flag("smoothcut",defaults::smoothcut);
 	const vector<double> o_Dr = args.list("Dr",defaults::Dr);
 	const double o_radpart = args.num("radpart",defaults::radpart);
 	const double o_eta = args.num("eta",defaults::eta), o_KbT = args.num("KbT",defaults::KbT);
@@ -181,6 +181,7 @@ int main(int argc, char** argv){
 		sim.omega[0] = o_omega[0] ; sim.omega[1] = o_omega[1] ; sim.omega[2] = o_omega[2] ;
 		
 		sim.activeparticle     = o_active ;
+		sim.smoothcut          = o_smoothcut ;
 		bool networkPresent    = o_networkPresent ;
 		bool NetworkDeformable = o_NetworkDeformable ;
 		
@@ -203,8 +204,10 @@ int main(int argc, char** argv){
 				sim.savePath += DFN.sampleID+"/"; makeDIR(sim.savePath);
 				// active/passive + Drift/Dr in the name so runs with different options do not overwrite each other
 				string mode = sim.activeparticle ? "_v"+sciNot(sim.Drift)+"_DR"+sciNot(sim.Dr) : "_passive";
+				if (sim.smoothcut) mode += "_smooth";			// different force law -> different file name
 				sim.saveName  = to_string(sim.Nparticles)+"Particle_"+sim.PartPos+"_rp"+sciNot(sim.radpart)+"_D"+sciNot(sim.Dt)+"_eps"+sciNot(sim.epsilon)+mode+"_T"+to_string(sim.TotIters)+"_dt"+sciNot(sim.deltaT)+"_saveFreq"+sciNot(sim.savefreq);
 #ifdef USE_CUDA
+				if (sim.smoothcut){ cerr << "smoothcut is not implemented in the CUDA solver; use bin/mainDiff_cpu\n"; exit(1); }
 				solveRigidNetworkCUDA(fibpos,&DFN,&sim);
 #else
 				solvePassiveRigidNetwork(fibpos,&DFN,&sim);

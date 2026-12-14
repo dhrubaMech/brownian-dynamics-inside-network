@@ -40,8 +40,10 @@ CG_HD inline int neighborCells(int c, int n, int out[3]){
 	return 3;
 }
 
-// Same force as the brute-force loop: sum of -eps*r_hat/r^12 over nodes closer than sqrt(critical_sq), minimum-image distance.
-CG_HD inline void gridRepulsion(const CellGridView& g, double px, double py, double pz, double critical_sq, double eps, double& fx, double& fy, double& fz){
+// Same force as the brute-force loop: sum over nodes closer than rc = sqrt(critical_sq) (minimum-image distance) of a repulsion of
+// magnitude eps/r^5 directed away from the node. shift = 0 keeps the plain force (jumps to 0 at rc); shift = rc^-5 gives the
+// shifted force eps*(r^-5 - rc^-5), which goes smoothly to 0 at rc.
+CG_HD inline void gridRepulsion(const CellGridView& g, double px, double py, double pz, double critical_sq, double eps, double shift, double& fx, double& fy, double& fz){
 	int cx[3], cy[3], cz[3];
 	const int na = neighborCells(cellOf(px,g.len[0],g.n[0]), g.n[0], cx);
 	const int nb = neighborCells(cellOf(py,g.len[1],g.n[1]), g.n[1], cy);
@@ -58,7 +60,8 @@ CG_HD inline void gridRepulsion(const CellGridView& g, double px, double py, dou
 			zhat -= g.len[2]*round(zhat/g.len[2]);
 			const double d2 = xhat*xhat + yhat*yhat + zhat*zhat;
 			if (d2 < critical_sq){
-				const double decay = 1.0 / (d2*d2*d2);
+				double decay = 1.0 / (d2*d2*d2);			// force = -eps*r_vec*decay, magnitude eps/r^5
+				if (shift != 0.0) decay -= shift / sqrt(d2);	// shifted force: eps*(1/r^5 - rc^-5) along r_hat
 				sx += -eps*xhat*decay ; sy += -eps*yhat*decay ; sz += -eps*zhat*decay ;
 			}
 		}

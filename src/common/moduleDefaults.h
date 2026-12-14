@@ -18,6 +18,7 @@ namespace defaults {
 
 	// mode
 	constexpr bool networkPresent = true, NetworkDeformable = false, activeparticle = true;
+	constexpr bool smoothcut = false;					// true: shifted-force repulsion that reaches 0 at the cutoff (rigid network, CPU only)
 
 	// physics
 	static const std::vector<double> Dr = {10};			// each entry is run in turn

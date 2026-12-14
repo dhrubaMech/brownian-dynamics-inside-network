@@ -23,7 +23,7 @@ struct SimParams {
     string savePath,saveName,PartPos;
     double criticalError; int ErrorMethod,relative;
     double radpart,radfib,drag,mobility,eta,KbT,epsilon,Dt,Dr,Drift,omega[3];
-    bool activeparticle;
+    bool activeparticle,smoothcut;
 };
 
 struct NetworkParams {

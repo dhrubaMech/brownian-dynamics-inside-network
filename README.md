@@ -91,6 +91,7 @@ Options are `key=value` (a leading `--` is allowed). Anything not given keeps it
 | `networkPresent` | `false` | `true` = particles move through the fiber network |
 | `NetworkDeformable` | `false` | deformable network; **not available**, the program exits if set (with `networkPresent=true`) |
 | `activeparticle` | `true` | active (self-propelled) vs passive, see below |
+| `smoothcut` | `false` | rigid network, **CPU only**: repulsion `eps*(r^-5 - rc^-5)` that reaches 0 at the cutoff `rc = 1.1*(radpart+fibrad)`. Default is `eps*r^-5` cut off abruptly at `rc`, where it is still `1.1^-5 ≈ 62%` of its contact value, so particles behave slightly larger than `radpart`. Adds `_smooth` to the file names; the CUDA build exits if it is set |
 
 **Physics**
 

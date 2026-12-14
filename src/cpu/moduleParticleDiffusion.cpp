@@ -187,13 +187,16 @@ void solvePassiveRigidNetwork(const std::vector<std::vector<double>>& fibpos, st
 	}
 	vector2DToCSV(nxfile,nyfile,nzfile,u);
 
+    // smoothcut: shifted force, eps*(r^-5 - rc^-5), so the repulsion reaches 0 at the cutoff rc instead of jumping from ~62% of its contact value
+    const double shift = sim->smoothcut ? pow(critical_sq,-2.5) : 0.0;
+
     // fixed network -> bin the nodes into a cell grid once
     const CellGrid grid = buildCellGrid(fibpos,fibNp,DFN->sampW,DFN->sampL,DFN->sampH,sqrt(critical_sq));
 
     cout.precision(15); 
     for (int ni = 0; ni < iters ; ni++){
     	// // calculate fiber-particle rrepulsion // // 
-        calcRigidFiberParticleRep(grid.view(),partpos,partforce,Nparts,critical_sq,sim->epsilon);
+        calcRigidFiberParticleRep(grid.view(),partpos,partforce,Nparts,critical_sq,sim->epsilon,shift);
         
         if (sim->activeparticle){
         	#pragma omp parallel for

@@ -142,10 +142,10 @@ void calcTotalForcesOpenMP(std::vector<std::vector<double>>& fibpos, std::vector
 }
 
 // Repulsion from the fixed rigid network; the grid (moduleCellGrid.h) limits each particle to the nodes in its neighbouring cells.
-void calcRigidFiberParticleRep(const CellGridView& grid, const std::vector<std::vector<double>>& partpos, std::vector<std::vector<double>>& partforce, int Npart, double critical_sq, double eps){
+void calcRigidFiberParticleRep(const CellGridView& grid, const std::vector<std::vector<double>>& partpos, std::vector<std::vector<double>>& partforce, int Npart, double critical_sq, double eps, double shift){
     #pragma omp parallel for
     for (int j = 0 ; j < Npart ; j++){
-        gridRepulsion(grid,partpos[j][0],partpos[j][1],partpos[j][2],critical_sq,eps,partforce[j][0],partforce[j][1],partforce[j][2]);
+        gridRepulsion(grid,partpos[j][0],partpos[j][1],partpos[j][2],critical_sq,eps,shift,partforce[j][0],partforce[j][1],partforce[j][2]);
     }
 }
 
